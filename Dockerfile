@@ -20,6 +20,7 @@ RUN pnpm build
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+# Its own folder, so the image's default pages (index.html, 50x.html) are never served
+COPY --from=build /app/dist /srv/www
 
 EXPOSE 8080
