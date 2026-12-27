@@ -31,6 +31,10 @@ Run `pnpm check` before every commit.
 pnpm api-types
 ```
 
+To generate from another API, pass its schema URL: `pnpm api-types:from https://example.com/openapi.json`.
+
+The **Schema drift** workflow does this daily against the deployed API and fails when `schema.ts` no longer matches it.
+
 ## Production build
 
 `pnpm build` needs the API's URL:
