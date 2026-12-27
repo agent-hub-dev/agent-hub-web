@@ -1,11 +1,16 @@
 name: Schema drift
 
 # Compares src/api/schema.ts with the deployed API. Not a required check:
-# an API deploy must never block unrelated web PRs.
+# an API deploy must never block unrelated web PRs. Runs daily, by hand
+# (Actions tab, once this file is on main) and on PRs that change this file.
 on:
   schedule:
     - cron: "17 5 * * *" # daily, 05:17 UTC
   workflow_dispatch:
+  # Tests the workflow itself when it changes
+  pull_request:
+    paths:
+      - .github/workflows/schema-drift.yml
 
 permissions:
   contents: read
