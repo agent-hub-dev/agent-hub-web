@@ -33,12 +33,12 @@ pnpm api-types
 
 To generate from another API, pass its schema URL: `pnpm api-types:from https://example.com/openapi.json`.
 
-The **Schema drift** workflow does this daily against the deployed API and fails when `schema.ts` no longer matches it. When it fails, the last step's log shows the diff:
+The **Schema drift** workflow does this daily against the deployed API, using `main`, and fails when `schema.ts` no longer matches it. When it fails, the last step's log shows the diff:
 
-- **The API was released with changes:** run `pnpm api-types` against that version, fix any type errors, and open a PR.
+- **The API was released with changes:** regenerate from the deployed API (`pnpm api-types:from https://agent-hub-api-1042302037361.europe-west1.run.app/openapi.json`), fix any type errors, open a PR to `develop`, then release the web app. The job stays red until the fix is on `main`.
 - **Only `develop` has newer types** (regenerated from an unreleased API): nothing to fix. The job compares `main`, so it stays green until that API version is released.
 
-After changing the generator (`api-types:from` in `package.json`), start the workflow by hand: **Actions → Schema drift → Run workflow**.
+After changing the generator (`api-types:from` in `package.json`), start the workflow by hand on your branch: **Actions → Schema drift → Run workflow**, then pick the branch.
 
 ## Production build
 
