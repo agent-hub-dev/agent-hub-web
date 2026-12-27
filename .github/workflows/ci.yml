@@ -12,6 +12,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Public URL of the production API, baked into the build. A name, not a secret.
+  API_URL: https://agent-hub-api-1042302037361.europe-west1.run.app
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -30,3 +34,76 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Lint, format check, tests and the check build (needs no VITE_API_URL)
       - run: pnpm check
+
+  # Builds and tests the container on every PR, so a broken image never reaches main
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg VITE_API_URL="$API_URL" -t agent-hub-web:ci .
+      - name: Start the container and check the page
+        run: ./.github/scripts/check-web-image.sh agent-hub-web:ci
+
+  # Deploys to Cloud Run after every push to main, once all checks pass
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # only this job may request a token to log in to Google
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false # a second deploy waits; never stop one halfway
+    env:
+      PROJECT: agent-hub-prod-518417
+      REGION: europe-west1
+      SERVICE: agent-hub-web
+      IMAGE: europe-west1-docker.pkg.dev/agent-hub-prod-518417/agent-hub-web/agent-hub-web:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --build-arg VITE_API_URL="$API_URL" -t "$IMAGE" .
+
+      # Test the exact image that will be pushed (build once, ship what was tested)
+      - name: Start the image and check the page
+        run: ./.github/scripts/check-web-image.sh "$IMAGE"
+
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          # From `terraform output` in agent-hub-api/infra. Names, not secrets.
+          workload_identity_provider: projects/1042302037361/locations/global/workloadIdentityPools/github/providers/agent-hub-web
+          service_account: github-web-deployer@agent-hub-prod-518417.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Push the image
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker push "$IMAGE"
+
+      - name: Deploy (only the image changes; Terraform owns the rest)
+        run: |
+          revision=$(gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --project "$PROJECT" --quiet --format='value(status.latestCreatedRevisionName)')
+          test -n "$revision" || { echo "gcloud did not report the new revision"; exit 1; }
+          echo "Created revision: $revision"
+          echo "REVISION=$revision" >> "$GITHUB_ENV"
+
+      - name: Check this run's revision is serving
+        run: |
+          expected="$REVISION"
+          revision=$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(status.latestReadyRevisionName)')
+          serving=$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(status.traffic[0].revisionName)')
+          percent=$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(status.traffic[0].percent)')
+          url=$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(status.url)')
+          echo "expected: $expected, latest ready: $revision, serving: $serving ($percent%)"
+          test "$revision" = "$expected" || { echo "Latest ready revision is $revision, expected $expected"; exit 1; }
+          test "$serving" = "$expected" && test "$percent" = "100" || { echo "This run's revision does not get all traffic (pinned after a rollback?)"; exit 1; }
+          curl -fsS --max-time 10 --retry 3 --retry-all-errors "$url/" | grep -q '<div id="root">'
