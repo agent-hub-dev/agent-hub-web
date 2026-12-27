@@ -39,6 +39,18 @@ pnpm api-types
 $env:VITE_API_URL = "https://api.example.com"; pnpm build
 ```
 
+## Updating pnpm
+
+Dependabot doesn't update pnpm itself. About once a month:
+
+```powershell
+pnpm self-update
+pnpm install
+pnpm check
+```
+
+Check that `packageManager` in `package.json` changed, then commit it with the lockfile (`chore(deps): update pnpm to x.y.z`).
+
 ## License
 
 Copyright © 2026 Hamid Reza Esmaeili. All rights reserved. No license is granted.
