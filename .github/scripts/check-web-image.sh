@@ -13,11 +13,14 @@ for i in $(seq 1 20); do
 done
 
 # The app's page, never cached
-curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
-curl -fsSI http://localhost:8080/ | grep -qi '^cache-control: no-cache'
+page=$(curl -fsS http://localhost:8080/)
+grep -q '<div id="root">' <<< "$page"
+headers=$(curl -fsSI http://localhost:8080/)
+grep -qi '^cache-control: no-cache' <<< "$headers"
 
 # Client-side routes get index.html
-curl -fsS http://localhost:8080/some/route | grep -q '<div id="root">'
+route=$(curl -fsS http://localhost:8080/some/route)
+grep -q '<div id="root">' <<< "$route"
 
 # Missing assets are a real 404, not index.html
 status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/assets/missing.js)
