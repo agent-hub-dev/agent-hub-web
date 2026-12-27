@@ -1,8 +1,10 @@
 name: Schema drift
 
 # Compares src/api/schema.ts with the deployed API. Not a required check:
-# an API deploy must never block unrelated web PRs. Runs daily, by hand
-# (Actions tab, once this file is on main) and on PRs that change this file.
+# an API deploy must never block unrelated web PRs.
+# Scheduled and manual runs use the default branch (develop), so a run also
+# goes red while develop is ahead of the released API. After the first web
+# release, compare main instead (the code deployed alongside that API).
 on:
   schedule:
     - cron: "17 5 * * *" # daily, 05:17 UTC
