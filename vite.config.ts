@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       // Local development only: the browser calls /api on the Vite server, which forwards to the API.
-      "/api": {
+      "/api/": {
         target: "http://localhost:8000",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
