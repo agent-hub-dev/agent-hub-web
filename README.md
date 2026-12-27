@@ -60,6 +60,17 @@ pnpm check
 
 Check that `packageManager` in `package.json` changed, then commit it with the lockfile (`chore(deps): update pnpm to x.y.z`).
 
+## Container and deploy
+
+Every push to `main` is built into a container and deployed to Cloud Run by CI. To try the container locally:
+
+```powershell
+docker build --build-arg VITE_API_URL=http://localhost:8000 -t agent-hub-web:local .
+docker run --rm -p 8080:8080 agent-hub-web:local
+```
+
+The infrastructure (Cloud Run service, image repository, CI login) is defined in agent-hub-api's `infra/`.
+
 ## License
 
 Copyright © 2026 Hamid Reza Esmaeili. All rights reserved. No license is granted.
