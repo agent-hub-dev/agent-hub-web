@@ -16,11 +16,28 @@ The app runs on http://localhost:5173.
 ## Checks
 
 ```powershell
-pnpm check      # lint, format check, type check and build
+pnpm check      # lint, format check, tests and type-checked build
+pnpm test       # tests only (pnpm test:watch while developing)
 pnpm format     # fix formatting
 ```
 
 Run `pnpm check` before every commit.
+
+## API types
+
+`src/api/schema.ts` is generated from the API's OpenAPI schema. After an API change, start the API (`uv run just dev` in agent-hub-api) and run:
+
+```powershell
+pnpm api-types
+```
+
+## Production build
+
+`pnpm build` needs the API's URL:
+
+```powershell
+$env:VITE_API_URL = "https://api.example.com"; pnpm build
+```
 
 ## License
 

@@ -22,10 +22,11 @@ export function HealthStatus() {
         if (data) {
           setState({ kind: "ok", health: data });
         } else {
-          setState({ kind: "error", message: `the API answered with HTTP ${response.status}` });
+          setState({ kind: "error", message: `the request failed with HTTP ${response.status}` });
         }
-      } catch {
+      } catch (error) {
         if (controller.signal.aborted) return;
+        console.error("Health check failed", error);
         setState({ kind: "error", message: "the API is not reachable" });
       }
     }
