@@ -31,6 +31,15 @@ Run `pnpm check` before every commit.
 pnpm api-types
 ```
 
+To generate from another API, pass its schema URL: `pnpm api-types:from https://example.com/openapi.json`.
+
+The **Schema drift** workflow does this daily against the deployed API and fails when `schema.ts` no longer matches it. When it fails, the last step's log shows the diff:
+
+- **The API was released with changes:** run `pnpm api-types` against that version, fix any type errors, and open a PR.
+- **`develop` is ahead of the released API** (types already regenerated from a newer local API): nothing to fix here. The job turns green once that API version is released.
+
+After changing the generator (`api-types:from` in `package.json`), start the workflow by hand: **Actions → Schema drift → Run workflow**.
+
 ## Production build
 
 `pnpm build` needs the API's URL:
