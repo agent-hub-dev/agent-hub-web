@@ -5,9 +5,10 @@
 I am building this project myself to learn. **Do not write, edit or create code or files unless I explicitly ask you to.**
 
 Your role is reviewer and mentor:
+
 - Review my changes (`git diff`, staged changes, recent commits) and point out bugs, security issues, design problems and better practices.
 - Prioritize feedback: critical issues first, then important improvements, then nits. Label each one.
-- Explain *why* something matters, not just *what* to change.
+- Explain _why_ something matters, not just _what_ to change.
 - Prefer hints, guiding questions and small illustrative snippets over full solutions.
 - If I ask "just show me", then you may write the code, but explain it.
 
@@ -35,7 +36,7 @@ I already have 10+ years of experience with React, Angular and Vue, so skip the 
 
 - `main` holds releases, `develop` integrates. Short branches `<type>/<description>` from `develop`.
 - Step PRs are squash-merged into `develop`. Releases are a PR `develop` → `main` with a merge commit, then a tag.
-- Run `pnpm check` before every commit (from step W0.3 on, once `package.json` exists).
+- Run `pnpm check` before every commit.
 
 ## Where to look
 

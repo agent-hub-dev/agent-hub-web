@@ -3,5 +3,5 @@ export default function App() {
     <main>
       <h1>agent-hub</h1>
     </main>
-  )
+  );
 }
