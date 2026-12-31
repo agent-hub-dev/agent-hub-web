@@ -24,12 +24,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat
+         * @description Send one prompt to the model and return its answer.
+         *
+         *     Args:
+         *         body: The request, with the prompt.
+         *         llm: The LLM client.
+         *         settings: The app settings, with the prompt and token limits.
+         *
+         *     Returns:
+         *         The answer, why the model stopped, token usage and the model version.
+         *
+         *     Raises:
+         *         HTTPException: 413 if the prompt is too long, 400 if the model rejected it,
+         *             503 if the model is unavailable, 500 if the server is set up wrong.
+         */
+        post: operations["chat_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
         AppEnv: "local" | "dev" | "prod";
+        /**
+         * ChatRequest
+         * @description Request body of `POST /chat`.
+         *
+         *     Attributes:
+         *         prompt: The user's text, without leading or trailing whitespace. The upper limit
+         *             is `max_prompt_chars` from the settings.
+         */
+        ChatRequest: {
+            /** Prompt */
+            prompt: string;
+        };
+        /**
+         * ChatResponse
+         * @description Response body of `POST /chat`.
+         *
+         *     Attributes:
+         *         text: The answer. It is complete only when `finish_reason` is `STOP`; otherwise
+         *             it can be partial (for example cut off at `MAX_TOKENS`) or empty. Check
+         *             `finish_reason`, not whether the text is empty.
+         *         finish_reason: Why the model stopped, for example `STOP` or `MAX_TOKENS`.
+         *         usage: Tokens the answer used.
+         *         model: The model version that answered.
+         */
+        ChatResponse: {
+            /** Text */
+            text: string;
+            /** Finish Reason */
+            finish_reason: string;
+            usage: components["schemas"]["ChatUsage"];
+            /** Model */
+            model: string;
+        };
+        /**
+         * ChatUsage
+         * @description Tokens one answer used.
+         *
+         *     Attributes:
+         *         input_tokens: Tokens in the prompt.
+         *         output_tokens: Tokens in the answer.
+         *         thinking_tokens: Tokens the model spent reasoning, billed like output.
+         */
+        ChatUsage: {
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Thinking Tokens */
+            thinking_tokens: number;
+        };
+        /**
+         * ErrorResponse
+         * @description Body of every error this endpoint returns itself (all but 422).
+         *
+         *     Attributes:
+         *         detail: A message that is safe to show the user. The real reason is only logged.
+         */
+        ErrorResponse: {
+            /** Detail */
+            detail: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /**
          * HealthResponse
          * @description Response body of the health check.
@@ -48,6 +146,19 @@ export interface components {
             /** Version */
             version: string;
             env: components["schemas"]["AppEnv"];
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -74,6 +185,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    chat_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatResponse"];
+                };
+            };
+            /** @description The model couldn't process the prompt */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing or wrong API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The prompt is longer than `max_prompt_chars` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit reached; see the `Retry-After` header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The server is set up wrong */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The model is busy or unreachable; try again later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
